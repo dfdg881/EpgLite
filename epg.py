@@ -72,7 +72,7 @@ MAX_RETRIES = 2                         # 每个源重试次数
 
 # 名称规范化：需要去除的冗余字符/后缀
 SUB_PATTERN = re.compile(
-    r"-|_|\((.*?)\)|（(.*?)）|\[(.*?)]|「(.*?)」| |｜|频道|普清|标清|高清|HD|hd|超清|超高|超高清|4K|4k|中央|央视|电视台|台|电信|联通|移动"
+    r"-|_|\((.*?)\)|（(.*?)）|\[(.*?)]|「(.*?)」| |｜|频道|普清|标清|高清|HD|hd|超清|超高清|超高|4K|4k|中央|央视|电视台|台|电信|联通|移动"
 )
 REPLACE_DICT = {
     "plus": "+",
@@ -288,17 +288,35 @@ class EpgStreamParser:
 
     def _process_channel(self, element):
         channel_id = element.get("id")
-        display_name = _child_text(element, "display-name").strip()
-        if not channel_id or not display_name:
+        if not channel_id:
+            return
+        display_names = []
+        for child in element:
+            if _local_name(child.tag) == "display-name":
+                name = (child.text or "").strip()
+                if name and name not in display_names:
+                    display_names.append(name)
+        if not display_names:
             return
         if self.matcher and self.matcher.targets:
-            key = self.matcher.resolve(display_name)
+            matches = []
+            for display_name in display_names:
+                key = self.matcher.resolve(display_name)
+                if key is not None and key not in matches:
+                    matches.append(key)
+            # 同一频道有多个显示名（如 “贵州卫视” + “贵州卫视超清”/“贵州卫视4K”）时，
+            # 优先保留带分辨率标记的目标（4K 等），否则按显示名顺序取第一个匹配。
+            if matches:
+                marked = [k for k in matches if _has_resolution_marker(k)]
+                key = marked[0] if marked else matches[0]
+            else:
+                key = None
         else:  # 未提供目标频道时不做过滤
-            key = display_name
+            key = display_names[0]
         if key is None:
             if not self.include_unmatched:
                 return
-            key = display_name
+            key = display_names[0]
         # 匹配结果保留目标频道原名（或未匹配时的 EPG 原名），不做别名合并
         self.channels[channel_id] = key
         self.included_channel_ids.add(channel_id)
