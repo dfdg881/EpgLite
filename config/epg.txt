@@ -4,4 +4,5 @@ https://epg.136605.xyz/3days.xml.gz
 https://raw.githubusercontent.com/mytv-android/SCTV_EPG/refs/heads/main/epg.xml
 https://raw.githubusercontent.com/litiande03/epg/refs/heads/master/pl.xml.gz
 http://epg.51zmt.top:8000/e.xml
+https://epg.gotonas.com/t.xml.gz
 https://epg.mb6.top/heiptv.xml
